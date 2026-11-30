@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: rpt_monthly_activity
+    description: Listens, active users and distinct artists per month and country (time-series tile).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [month_start, country]
+
+  - name: rpt_artist_monthly
+    description: Listens and unique listeners per artist, month and country (top-artists tile).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [month_start, country, artist_key]
+
+  - name: rpt_artist_discovery
+    description: Artists heard for the first time per user and month.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [month_start, user_id]

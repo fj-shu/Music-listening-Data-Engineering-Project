@@ -1,0 +1,18 @@
+version: 2
+
+seeds:
+  - name: countries
+    description: Country name as written in the Last.fm user profiles, mapped to ISO 3166-1 alpha-2 and continent (UN M49 regions).
+    config:
+      column_types:
+        country_name: varchar
+        iso2: varchar
+        continent: varchar
+    columns:
+      - name: country_name
+        data_tests: [unique, not_null]
+      - name: continent
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Africa, Antarctica, Asia, Europe, North America, Oceania, South America]

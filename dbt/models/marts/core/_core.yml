@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: fct_listens
+    description: >
+      One row per scrobble. Incremental on listened_at. In Snowflake the table is
+      clustered by (month of listened_at, user_country) because dashboard queries
+      filter on a time range and usually on country.
+    columns:
+      - name: listen_id
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_user'), field: user_id}
+      - name: artist_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_artist'), field: artist_key}
+      - name: track_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_track'), field: track_key}
+      - name: session_id
+        data_tests: [not_null]
+      - name: listen_date
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_day}
+
+  - name: fct_sessions
+    description: One row per listening session (listens separated by <= session_gap_minutes).
+    columns:
+      - name: session_id
+        data_tests: [unique, not_null]
+      - name: n_listens
+        data_tests: [not_null]
+
+  - name: dim_user
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+      - name: age_group
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Unknown, Under 18, 18-24, 25-34, 35+]
+
+  - name: dim_artist
+    columns:
+      - name: artist_key
+        data_tests: [unique, not_null]
+
+  - name: dim_track
+    columns:
+      - name: track_key
+        data_tests: [unique, not_null]
+      - name: artist_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_artist'), field: artist_key}
+
+  - name: dim_date
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]

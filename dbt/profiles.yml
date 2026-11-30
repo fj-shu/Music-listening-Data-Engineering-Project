@@ -1,0 +1,23 @@
+# All credentials come from environment variables (see ../.env.example),
+# so this file is safe to commit. Run dbt with: --profiles-dir .
+lastfm_analytics:
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
+  outputs:
+    # Local development on a sample, no cloud needed
+    dev:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '../data/lastfm_dev.duckdb') }}"
+      schema: main
+      threads: 4
+
+    # Production on Snowflake
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'TRANSFORMER') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMPUTE_XS') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'LASTFM') }}"
+      schema: PUBLIC
+      threads: 4

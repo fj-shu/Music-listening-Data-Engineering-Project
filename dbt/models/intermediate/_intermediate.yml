@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: int_artists_deduped
+    columns:
+      - name: artist_key
+        data_tests: [unique, not_null]
+
+  - name: int_tracks_deduped
+    columns:
+      - name: track_key
+        data_tests: [unique, not_null]
+
+  - name: int_listen_sessions
+    description: Assigns each listen to a session (gap > session_gap_minutes starts a new one).
+    columns:
+      - name: listen_id
+        data_tests: [unique, not_null]
+      - name: session_id
+        data_tests: [not_null]

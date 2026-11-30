@@ -1,0 +1,36 @@
+# Secrets & local config
+.env
+*.tfvars
+!*.tfvars.example
+.streamlit/secrets.toml
+*.pem
+*.p8
+
+# Data (never commit raw/sample data)
+data/
+*.duckdb
+*.duckdb.wal
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+dbt/.user.yml
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+
+# OS / editor
+.DS_Store
+.vscode/
+
+# Personal planning notes (kept local)
+TODO.md

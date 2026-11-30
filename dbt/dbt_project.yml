@@ -1,0 +1,32 @@
+name: lastfm_analytics
+version: "1.0.0"
+config-version: 2
+
+profile: lastfm_analytics
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # A gap longer than this between two listens starts a new session.
+  session_gap_minutes: 30
+
+models:
+  lastfm_analytics:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  lastfm_analytics:
+    +schema: seeds

@@ -1,0 +1,67 @@
+country_name,iso2,continent
+Algeria,DZ,Africa
+Antarctica,AQ,Antarctica
+Argentina,AR,South America
+Armenia,AM,Asia
+Australia,AU,Oceania
+Austria,AT,Europe
+Belarus,BY,Europe
+Belgium,BE,Europe
+Bosnia and Herzegovina,BA,Europe
+Brazil,BR,South America
+British Indian Ocean Territory,IO,Africa
+Bulgaria,BG,Europe
+Canada,CA,North America
+Chile,CL,South America
+China,CN,Asia
+Colombia,CO,South America
+"Congo, the Democratic Republic of the",CD,Africa
+Cote D'Ivoire,CI,Africa
+Croatia,HR,Europe
+Czech Republic,CZ,Europe
+Estonia,EE,Europe
+Finland,FI,Europe
+France,FR,Europe
+Germany,DE,Europe
+Greece,GR,Europe
+Hungary,HU,Europe
+Iceland,IS,Europe
+India,IN,Asia
+Ireland,IE,Europe
+Israel,IL,Asia
+Italy,IT,Europe
+Japan,JP,Asia
+"Korea, Democratic People's Republic of",KP,Asia
+Latvia,LV,Europe
+Lithuania,LT,Europe
+Macedonia,MK,Europe
+Malta,MT,Europe
+Mexico,MX,North America
+Morocco,MA,Africa
+Netherlands,NL,Europe
+Netherlands Antilles,AN,North America
+New Zealand,NZ,Oceania
+Nicaragua,NI,North America
+Northern Mariana Islands,MP,Oceania
+Norway,NO,Europe
+Peru,PE,South America
+Poland,PL,Europe
+Portugal,PT,Europe
+Romania,RO,Europe
+Russian Federation,RU,Europe
+Serbia,RS,Europe
+Singapore,SG,Asia
+Slovakia,SK,Europe
+Slovenia,SI,Europe
+Spain,ES,Europe
+Sweden,SE,Europe
+Switzerland,CH,Europe
+Thailand,TH,Asia
+Trinidad and Tobago,TT,North America
+Tunisia,TN,Africa
+Turkey,TR,Asia
+United Kingdom,GB,Europe
+United States,US,North America
+United States Minor Outlying Islands,UM,Oceania
+Venezuela,VE,South America
+Zimbabwe,ZW,Africa

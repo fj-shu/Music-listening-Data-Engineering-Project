@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: stg_lastfm__listens
+    description: Typed, de-duplicated scrobbles with surrogate keys for artist, track and listen.
+    columns:
+      - name: listen_id
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests: [not_null]
+      - name: listened_at
+        data_tests: [not_null]
+      - name: artist_key
+        description: artist_mbid when present, otherwise md5 of the normalised artist name.
+        data_tests: [not_null]
+      - name: track_key
+        description: track_mbid when present, otherwise md5 of normalised "artist|track".
+        data_tests: [not_null]
+
+  - name: stg_lastfm__users
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+      - name: gender
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Male, Female, Unknown]
+      - name: country
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('countries')
+                field: country_name

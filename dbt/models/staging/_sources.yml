@@ -1,0 +1,32 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Last.fm 1K dataset (Òscar Celma, http://ocelma.net/MusicRecommendationDataset/lastfm-1K.html),
+      cleaned by Spark and loaded by Kestra. In Snowflake these are RAW.LASTFM_LISTENS / RAW.LASTFM_USERS;
+      locally they are created by scripts/load_sample_duckdb.py.
+    schema: raw
+    tables:
+      - name: lastfm_listens
+        description: One row per scrobble (a track played by a user), 2005-2009.
+        columns:
+          - name: user_id
+          - name: listened_at
+            description: Scrobble time in UTC.
+          - name: artist_mbid
+            description: MusicBrainz artist ID. Missing for ~5% of rows.
+          - name: artist_name
+          - name: track_mbid
+            description: MusicBrainz recording ID. Missing for ~15% of rows.
+          - name: track_name
+
+      - name: lastfm_users
+        description: Profile of the ~1,000 users. Age is missing for ~70% of users.
+        columns:
+          - name: user_id
+          - name: gender
+          - name: age
+          - name: country
+          - name: registered
+            description: Registration date as text, e.g. 'Aug 13, 2006'.
