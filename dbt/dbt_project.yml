@@ -22,7 +22,10 @@ models:
       +materialized: view
     intermediate:
       +schema: intermediate
-      +materialized: view
+      # Tables, not views: sessionisation is a window function over every play
+      # and is used by several models and tests. As a view it would be
+      # recomputed each time (slow locally, wasted credits in Snowflake).
+      +materialized: table
     marts:
       +schema: marts
       +materialized: table

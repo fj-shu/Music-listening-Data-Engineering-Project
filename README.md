@@ -12,6 +12,7 @@ This project is inspired by [DataTalksClub Data Engineering Zoomcamp](https://gi
 [Problem](#problem-description) ·
 [Dataset](#dataset) ·
 [Architecture](#architecture) ·
+[Spark](#batch-processing-spark) ·
 [Data warehouse](#data-warehouse-design) ·
 [Transformations](#transformations-dbt) ·
 [Dashboard](#dashboard) ·
@@ -55,7 +56,7 @@ reporting tables, so that the following questions can be answered from a dashboa
 | Source | [ocelma.net](http://ocelma.net/MusicRecommendationDataset/lastfm-1K.html) (original), mirrored on [Kaggle](https://www.kaggle.com/datasets/neferfufi/lastfm) |
 | Collected by | Òscar Celma (MTG / UPF) via the Last.fm API `user.getRecentTracks()` |
 | Size | 19,150,868 plays · 992 users · 2.5 GB TSV |
-| Period | 2005 – 2009 |
+| Period | 2005-02-14 – 2009-06-19 (53 months) |
 | License | Distributed with permission of Last.fm for **non-commercial use** |
 
 ### Files used
@@ -75,13 +76,15 @@ reporting tables, so that the following questions can be answered from a dashboa
 
 ### Data quality findings
 
-These were measured on the full user file and on a 221,701-row sample of the play log. They drive the
-design decisions further down.
+These were measured on the full files (by the Spark job, see [Batch processing](#batch-processing-spark))
+and on a 221,701-row sample of the play log. They drive the design decisions further down.
 
 | Finding | Handling |
 |---|---|
-| No header, tab-separated | Explicit schema in Spark |
-| 225 track names in the sample contain `"`; standard CSV quoting breaks the row | Quoting disabled (`quote=""`) |
+| No header, tab-separated | Read as plain text and split on tabs |
+| 225 track names in the sample contain `"`; standard CSV quoting breaks the row | No CSV parser is used, so quotes are just characters |
+| Some names contain corrupted bytes and ASCII control characters, which break CSV readers | Control characters are stripped |
+| 3 of 19,150,868 rows are invalid: 2 with timestamps in 2010 and 2013 (after the data was collected), 1 whose track name is only control characters | Rejected and kept in `rejected_listens/` with the reason |
 | `artist_mbid` empty in ~5% of plays, `track_mbid` in ~15% | Surrogate keys: MBID if present, otherwise a hash of the normalised name |
 | Same MBID spelled differently (e.g. 6 artists in the sample) | Dimensions keep the most frequent spelling |
 | Same artist name under several MBIDs (57 names in the sample, 0.3% of plays), e.g. two IDs for "Moby" | MBID is trusted as the identity; names are **not** used to merge MBIDs (see [Artist identity](#artist-identity-and-missing-mbids)) |
@@ -141,6 +144,55 @@ parametrised flow loads one month at a time into Snowflake and runs dbt, which m
 
 ---
 
+## Batch processing (Spark)
+
+[`spark/clean_lastfm.py`](spark/clean_lastfm.py) turns the raw zone into the processed zone of the data
+lake. The same script runs locally and against ADLS (`abfss://` paths).
+
+**Why this step exists:**
+
+- **Make the raw file loadable.** The TSV cannot be read reliably by a CSV parser (no header, stray
+  quotes, corrupted bytes). Spark reads it as plain text, splits each line on tabs and validates it, so
+  every downstream tool receives clean, typed columns.
+- **Enable incremental loading.** The source is one 2.5 GB file sorted by user. Spark rewrites it
+  partitioned by `year=/month=`, so Kestra can load and backfill Snowflake **one month at a time**.
+- **Smaller and faster.** Snappy-compressed Parquet is 802 MB instead of 2.5 GB, keeps data types, and
+  is loaded by Snowflake `COPY INTO` much faster than text.
+- **Measured data quality.** Invalid rows are not silently dropped: they are written to
+  `rejected_listens/` with a reason, and every run writes a `quality_report/`.
+
+**Validation rules** (each row gets the first reason that applies):
+
+| Reason | Rule |
+|---|---|
+| `wrong_field_count` | The line does not have exactly 6 tab-separated fields |
+| `missing_user` | Empty `user_id` |
+| `unparseable_timestamp` | Timestamp is not `yyyy-MM-ddTHH:mm:ssZ` |
+| `timestamp_out_of_range` | Before 2002-01-01 (Last.fm did not exist) or after 2009-12-31 (after collection) |
+| `missing_artist` / `missing_track` | Neither a name nor an MBID |
+
+**Output** (under `processed/`):
+
+```
+listens/year=2005/month=2/part-….snappy.parquet   ← one file per month, sorted by time
+...
+listens/year=2009/month=6/part-….snappy.parquet
+users/part-….snappy.parquet
+rejected_listens/part-….snappy.parquet            ← reject_reason, raw_line
+quality_report/part-….txt
+```
+
+**Result on the full dataset** (≈ 4 minutes on a laptop, 8 cores, 4 GB driver memory):
+
+| Input lines | Valid | Rejected | Period | Months |
+|---|---|---|---|---|
+| 19,150,868 | 19,150,865 | 3 | 2005-02-14 → 2009-06-19 | 53 |
+
+**Tests:** [`spark/tests/`](spark/tests/) contains 14 unit tests for the parsing and validation rules
+(quotes, control characters, every reject reason, user cleaning): `pytest spark/tests`.
+
+---
+
 ## Data warehouse design
 
 ### Schemas
@@ -168,7 +220,7 @@ The fact table is clustered as follows:
 cluster by (date_trunc('month', listened_at), user_country)
 ```
 
-- **Month of `listened_at`**: every dashboard query filters on a time range. The month (≈ 55 distinct values) is used instead of the raw timestamp or date (≈ 1,600 days) because Snowflake recommends clustering keys of moderate cardinality.
+- **Month of `listened_at`**: every dashboard query filters on a time range. The month (53 distinct values) is used instead of the raw timestamp or date (≈ 1,600 days) because Snowflake recommends clustering keys of moderate cardinality.
 - **`user_country`**: the second most common filter (country selector in the dashboard). Country is an attribute of the user, so it is deliberately **denormalised onto the fact table** to make it usable as a clustering key.
 - Columns are ordered from lower to similar cardinality, as Snowflake recommends, and data is loaded month by month, so new data arrives already well clustered.
 
@@ -258,6 +310,16 @@ erDiagram
 | marts / reporting | `rpt_artist_monthly` | Plays and distinct listeners per artist × month × country |
 | marts / reporting | `rpt_artist_discovery` | Artists heard for the first time per user × month |
 
+Intermediate models are materialised as **tables**, not views: sessionisation is a window function over
+every play and is read by several models and tests, so computing it once keeps local builds fast and
+avoids paying for the same computation repeatedly in Snowflake.
+
+**Result on the full dataset:**
+
+| Plays | Artists | Tracks | Sessions | Median session | Exact duplicates removed |
+|---|---|---|---|---|---|
+| 19,150,864 | 176,891 | 1,505,181 | 906,149 | 43 min · 10 plays | 1 |
+
 ### Key design decisions
 
 - **Surrogate keys.** `artist_key = coalesce(artist_mbid, md5(lower(trim(artist_name))))`. The same
@@ -339,10 +401,15 @@ visitors do not keep the warehouse running.
 
 ### Quick start (local, no cloud account needed)
 
-Runs the full dbt project on a sample in a local DuckDB file. Takes a few minutes.
+Runs the Spark job and the full dbt project locally, with DuckDB standing in for Snowflake.
 
-**Prerequisites:** Python 3.12, [uv](https://docs.astral.sh/uv/) (or `pip`), a Kaggle account with an
-[API token](https://www.kaggle.com/docs/api) configured for the `kaggle` CLI.
+**Prerequisites:**
+
+- Python 3.12 and [uv](https://docs.astral.sh/uv/) (or `pip`)
+- **Java 17 or 21** for Spark (newer Java versions are not supported by Spark's Hadoop libraries).
+  On macOS: `brew install openjdk@21`
+- A Kaggle account with an [API token](https://www.kaggle.com/docs/api) for the `kaggle` CLI
+- ~6 GB of free disk space
 
 ```bash
 # 0. Get the code
@@ -351,27 +418,38 @@ cd Music-listening-Data-Engineering-Project
 
 # 1. Python environment
 uv venv .venv --python 3.12
-uv pip install --python .venv/bin/python dbt-duckdb duckdb kaggle
+uv pip install --python .venv/bin/python -r requirements.txt
 
-# 2. Download the two source files (the TSV arrives zipped)
-mkdir -p data/raw data/sample
+# 2. Download the two source files (the TSV arrives zipped, ~1 GB)
+mkdir -p data/raw
 .venv/bin/kaggle datasets download neferfufi/lastfm -f userid-timestamp-artid-artname-traid-traname.tsv -p data/raw
 .venv/bin/kaggle datasets download neferfufi/lastfm -f userid-profile.csv -p data/raw
 unzip -o "data/raw/*.zip" -d data/raw
 
-# 3. Take a sample (the full file also works, it just takes longer)
-head -n 500000 data/raw/userid-timestamp-artid-artname-traid-traname.tsv > data/sample/listens_sample.tsv
+# 3. Clean and partition with Spark (~4 min)
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21        # adjust to your Java 17/21 location
+export PYSPARK_SUBMIT_ARGS="--driver-memory 4g pyspark-shell"
+.venv/bin/python spark/clean_lastfm.py \
+    --listens-input data/raw/userid-timestamp-artid-artname-traid-traname.tsv \
+    --users-input   data/raw/userid-profile.csv \
+    --output        data/processed
 
-# 4. Load into a local DuckDB "raw" schema
-.venv/bin/python scripts/load_sample_duckdb.py \
-    --listens data/sample/listens_sample.tsv \
-    --users   data/raw/userid-profile.csv \
-    --db      data/lastfm_dev.duckdb
+# 4. Load the Spark output into a local DuckDB "raw" schema
+.venv/bin/python scripts/load_duckdb.py --processed data/processed --db data/lastfm_dev.duckdb
 
-# 5. Build and test all models
+# 5. Build and test all dbt models
 cd dbt
 ../.venv/bin/dbt deps  --profiles-dir .
 ../.venv/bin/dbt build --profiles-dir .
+```
+
+**Faster alternative for a first look:** skip step 3 and load a sample of the raw file directly:
+
+```bash
+mkdir -p data/sample
+head -n 500000 data/raw/userid-timestamp-artid-artname-traid-traname.tsv > data/sample/listens_sample.tsv
+.venv/bin/python scripts/load_duckdb.py --listens data/sample/listens_sample.tsv \
+    --users data/raw/userid-profile.csv --db data/lastfm_dev.duckdb
 ```
 
 ### Full pipeline on Azure + Snowflake 🚧
@@ -393,12 +471,13 @@ cd dbt
 ```
 .
 ├── dbt/                 dbt project (models, seeds, macros, tests)
-├── scripts/             local helpers (load sample into DuckDB)
-├── spark/               🚧 Spark cleaning jobs
+├── spark/               Spark cleaning job + unit tests
+├── scripts/             local helpers (load data into DuckDB)
 ├── kestra/              🚧 Kestra flows + docker-compose
 ├── terraform/           🚧 Azure + Snowflake infrastructure
 ├── dashboard/           🚧 Streamlit app
 ├── .env.example         all configuration, no secrets
+├── requirements.txt     Python dependencies for local development
 └── README.md
 ```
 

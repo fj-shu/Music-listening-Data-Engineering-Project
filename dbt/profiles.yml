@@ -8,7 +8,9 @@ lastfm_analytics:
       type: duckdb
       path: "{{ env_var('DUCKDB_PATH', '../data/lastfm_dev.duckdb') }}"
       schema: main
-      threads: 4
+      # DuckDB already parallelises each query; running models one at a time
+      # keeps memory usage within a laptop's RAM on the full dataset.
+      threads: "{{ env_var('DBT_THREADS', '1') | int }}"
 
     # Production on Snowflake
     prod:

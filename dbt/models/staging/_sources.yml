@@ -5,7 +5,7 @@ sources:
     description: >
       Last.fm 1K dataset (Òscar Celma, http://ocelma.net/MusicRecommendationDataset/lastfm-1K.html),
       cleaned by Spark and loaded by Kestra. In Snowflake these are RAW.LASTFM_LISTENS / RAW.LASTFM_USERS;
-      locally they are created by scripts/load_sample_duckdb.py.
+      locally they are created by scripts/load_duckdb.py.
     schema: raw
     tables:
       - name: lastfm_listens

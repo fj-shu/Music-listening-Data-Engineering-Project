@@ -3,15 +3,13 @@
 -- include the length of the final track (the data has no track durations).
 
 select
-    s.session_id,
-    s.user_id,
-    min(s.listened_at)                                   as session_start,
-    max(s.listened_at)                                   as session_end,
-    cast(min(s.listened_at) as date)                     as session_date,
-    {{ dbt.datediff('min(s.listened_at)', 'max(s.listened_at)', 'minute') }} as duration_minutes,
-    count(*)                                             as n_listens,
-    count(distinct l.artist_key)                         as n_distinct_artists
-from {{ ref('int_listen_sessions') }} as s
-join {{ ref('stg_lastfm__listens') }} as l
-    on s.listen_id = l.listen_id
-group by s.session_id, s.user_id
+    session_id,
+    user_id,
+    min(listened_at)                                   as session_start,
+    max(listened_at)                                   as session_end,
+    cast(min(listened_at) as date)                     as session_date,
+    {{ dbt.datediff('min(listened_at)', 'max(listened_at)', 'minute') }} as duration_minutes,
+    count(*)                                           as n_listens,
+    count(distinct artist_key)                         as n_distinct_artists
+from {{ ref('int_listen_sessions') }}
+group by session_id, user_id

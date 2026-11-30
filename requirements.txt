@@ -1,0 +1,6 @@
+# Local development: Spark job, dbt on DuckDB, tests, Kaggle download
+pyspark~=4.0.0
+dbt-duckdb~=1.11
+duckdb>=1.1
+kaggle>=1.7
+pytest>=8

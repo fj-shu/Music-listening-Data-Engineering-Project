@@ -15,19 +15,13 @@
 
 with listens as (
 
-    select * from {{ ref('stg_lastfm__listens') }}
+    -- Already carries session_id; sessions are computed over the full history
+    -- upstream, so session_id stays consistent for rows that are already loaded.
+    select * from {{ ref('int_listen_sessions') }}
 
     {% if is_incremental() %}
-    -- Only new scrobbles. Sessions are computed over full history upstream,
-    -- so session_id stays consistent for rows that are already loaded.
     where listened_at > (select max(listened_at) from {{ this }})
     {% endif %}
-
-),
-
-sessions as (
-
-    select listen_id, session_id from {{ ref('int_listen_sessions') }}
 
 ),
 
@@ -42,10 +36,10 @@ select
     l.user_id,
     l.artist_key,
     l.track_key,
-    s.session_id,
+    l.session_id,
     l.listened_at,
     l.listen_date,
     coalesce(u.country, 'Unknown') as user_country
 from listens as l
-left join sessions as s on l.listen_id = s.listen_id
-left join users    as u on l.user_id   = u.user_id
+left join users as u
+    on l.user_id = u.user_id
