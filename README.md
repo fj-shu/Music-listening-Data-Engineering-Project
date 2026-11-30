@@ -399,11 +399,19 @@ visitors do not keep the warehouse running.
 
 ## How to reproduce
 
-### Quick start (local, no cloud account needed)
+### Quick start (no cloud account needed)
 
-Runs the Spark job and the full dbt project locally, with DuckDB standing in for Snowflake.
+Runs the Spark job and the full dbt project, with DuckDB standing in for Snowflake.
 
-**Prerequisites:**
+**Easiest: GitHub Codespaces.**
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/fj-shu/Music-listening-Data-Engineering-Project)
+
+The dev container ([`.devcontainer/`](.devcontainer/)) installs Python 3.12, Java 21, Docker, Terraform,
+the Azure CLI and all Python dependencies. When asked, add your Kaggle API token as the
+`KAGGLE_API_TOKEN` secret, then run steps 2–5 below (skip step 0, step 1 and the `export` lines).
+It needs a 4-core / 16 GB machine.
+
+**Or locally. Prerequisites:**
 
 - Python 3.12 and [uv](https://docs.astral.sh/uv/) (or `pip`)
 - **Java 17 or 21** for Spark (newer Java versions are not supported by Spark's Hadoop libraries).
@@ -476,6 +484,7 @@ head -n 500000 data/raw/userid-timestamp-artid-artname-traid-traname.tsv > data/
 ├── kestra/              🚧 Kestra flows + docker-compose
 ├── terraform/           🚧 Azure + Snowflake infrastructure
 ├── dashboard/           🚧 Streamlit app
+├── .devcontainer/       GitHub Codespaces / dev container environment
 ├── .env.example         all configuration, no secrets
 ├── requirements.txt     Python dependencies for local development
 └── README.md
